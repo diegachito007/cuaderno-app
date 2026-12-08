@@ -43,12 +43,25 @@ Otros comandos:
 
 > En iPhone el service worker solo funciona con HTTPS o en `localhost`. Para probar desde el iPhone por la red local hace falta un túnel HTTPS o publicar una vista previa (por ejemplo en Vercel o Netlify).
 
+## Cómo probar el hito H1 (cuentas)
+
+Antes, configura Supabase siguiendo `supabase/README.md`.
+
+1. **Registro:** crea una cuenta con nombres, apellidos, correo y contraseña. Llega un correo de confirmación.
+2. **Confirmación:** abre el enlace (puede ser en otro equipo) e ingresa con tu correo y contraseña.
+3. **Perfil:** en **Más → Mi perfil** cambia tus nombres y guarda. En el panel de Supabase, la tabla `perfiles` debe reflejar el cambio.
+4. **Sin conexión:** con la sesión iniciada, activa el modo avión, cierra la app y ábrela de nuevo. Debe entrar directo a tu cuaderno.
+5. **Recuperar contraseña:** cierra sesión, usa **Olvidé mi contraseña** y sigue el enlace del correo.
+6. **Dos cuentas en un equipo:** ingresa con otra cuenta y revisa en **Diagnóstico** que el cuaderno abierto cambia (`cuaderno-u-<id>`).
+7. **Seguridad:** `npx supabase test db` (ver `supabase/README.md`).
+
 ## Estructura
 
 ```
 src/
   app/            rutas
-  components/     interfaz compartida (estructura, navegación, avisos)
+  auth/           sesión offline-first, perfil y mensajes de error
+  components/     interfaz compartida (estructura, navegación, formularios, avisos)
   db/             base local: esquema Dexie, metadatos y repositorio de escritura
   hooks/          hooks de React
   lib/            utilidades (identificadores, Supabase, almacenamiento)
@@ -58,6 +71,9 @@ supabase/
 ```
 
 ## Reglas de la base local
+
+- Hay dos bases en cada equipo: `cuaderno` (del equipo: identificador y aperturas) y `cuaderno-u-<id de usuario>` (el cuaderno de cada cuenta). Si dos docentes comparten equipo, sus datos no se mezclan.
+- Cerrar sesión no borra el cuaderno del equipo. Vuelve a aparecer al ingresar con la misma cuenta.
 
 - Todo registro del cuaderno lleva `id` (UUID v7), `updatedAt`, `updatedBy` (equipo) y `deletedAt` (borrado lógico).
 - Se escribe solo con `saveRecord` y `softDelete` de `src/db/repository.ts`, que anotan el cambio en la bitácora `changes`. De ahí salen el archivo de respaldo (H9) y la sincronización (fase 1b).

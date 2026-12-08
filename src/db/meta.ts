@@ -1,12 +1,16 @@
-import { db } from './database'
+import type { EntityTable } from 'dexie'
+import { equipoDb } from './database'
+import type { MetaEntry } from './types'
 import { uuidv7 } from '@/lib/ids'
 
-export async function getMeta<T>(key: string): Promise<T | undefined> {
+type ConMeta = { meta: EntityTable<MetaEntry, 'key'> }
+
+export async function getMeta<T>(db: ConMeta, key: string): Promise<T | undefined> {
   const entry = await db.meta.get(key)
   return entry?.value as T | undefined
 }
 
-export async function setMeta(key: string, value: unknown): Promise<void> {
+export async function setMeta(db: ConMeta, key: string, value: unknown): Promise<void> {
   await db.meta.put({ key, value })
 }
 
@@ -15,21 +19,21 @@ export async function setMeta(key: string, value: unknown): Promise<void> {
  * En la fase 1b se registra en el servidor (máximo tres por docente).
  */
 export async function getDeviceId(): Promise<string> {
-  return db.transaction('rw', db.meta, async () => {
-    const existing = await getMeta<string>('deviceId')
+  return equipoDb.transaction('rw', equipoDb.meta, async () => {
+    const existing = await getMeta<string>(equipoDb, 'deviceId')
     if (existing) return existing
     const id = uuidv7()
-    await setMeta('deviceId', id)
+    await setMeta(equipoDb, 'deviceId', id)
     return id
   })
 }
 
 /** Cuenta las aperturas de la app. Sirve en el diagnóstico para comprobar que los datos persisten. */
 export async function registerAppOpen(): Promise<number> {
-  return db.transaction('rw', db.meta, async () => {
-    const count = ((await getMeta<number>('appOpens')) ?? 0) + 1
-    await setMeta('appOpens', count)
-    await setMeta('lastOpenAt', Date.now())
+  return equipoDb.transaction('rw', equipoDb.meta, async () => {
+    const count = ((await getMeta<number>(equipoDb, 'appOpens')) ?? 0) + 1
+    await setMeta(equipoDb, 'appOpens', count)
+    await setMeta(equipoDb, 'lastOpenAt', Date.now())
     return count
   })
 }

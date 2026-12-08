@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { router } from '@/app/router'
+import { AuthProvider } from '@/auth/AuthProvider'
 import { getDeviceId, registerAppOpen } from '@/db/meta'
 import { requestPersistentStorage } from '@/lib/storage'
 import './index.css'
@@ -15,6 +16,8 @@ void (async () => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>,
 )

@@ -1,16 +1,19 @@
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '@/db/database'
+import { useAuth } from '@/auth/context'
+import { getCuaderno } from '@/db/database'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
 export function InicioPage() {
+  const { perfil, userId } = useAuth()
   const online = useOnlineStatus()
-  const pending = useLiveQuery(() => db.changes.count(), [], 0)
+  const pending = useLiveQuery(() => getCuaderno().changes.count(), [userId], 0)
+  const saludo = perfil?.nombres ? `Hola, ${perfil.nombres.split(' ')[0]}` : 'Bienvenido a tu cuaderno'
 
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-slate-900">Bienvenido a tu cuaderno</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{saludo}</h1>
         <p className="mt-1 text-slate-600">
           Tus datos viven en este equipo y todo lo esencial funciona sin internet.
         </p>
@@ -25,7 +28,7 @@ export function InicioPage() {
 
       <section className="grid gap-4 sm:grid-cols-2">
         <Card title="Cambios sin respaldar" value={String(pending)} hint="El respaldo llega en los hitos H9 y S2." />
-        <Card title="Estado del proyecto" value="Hito H0" hint="Base de la app, modo sin conexión y base local." />
+        <Card title="Estado del proyecto" value="Hito H1" hint="Cuentas, perfil y sesión sin conexión." />
       </section>
 
       <Link

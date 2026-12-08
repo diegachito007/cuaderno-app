@@ -1,24 +1,26 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '@/db/database'
+import { equipoDb, getCuaderno } from '@/db/database'
+import { useAuth } from '@/auth/context'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { formatBytes, getStorageStatus, isInstalledApp, requestPersistentStorage, type StorageStatus } from '@/lib/storage'
 import { isSupabaseConfigured } from '@/lib/supabase'
 
 /**
- * Pantalla de prueba del hito H0. Permite comprobar en cada equipo:
- * que la app abre sin internet, que la base local persiste entre aperturas
- * y que el navegador concedió almacenamiento persistente.
+ * Pantalla de prueba de los hitos H0 y H1. Permite comprobar en cada equipo:
+ * que la app abre sin internet, que la base local persiste entre aperturas,
+ * que el navegador concedió almacenamiento persistente y qué cuaderno está abierto.
  */
 export function DiagnosticoPage() {
   const online = useOnlineStatus()
+  const { userId, user } = useAuth()
   const [storage, setStorage] = useState<StorageStatus | null>(null)
 
   const meta = useLiveQuery(async () => {
-    const rows = await db.meta.toArray()
+    const rows = await equipoDb.meta.toArray()
     return Object.fromEntries(rows.map((r) => [r.key, r.value]))
   })
-  const pending = useLiveQuery(() => db.changes.count(), [], 0)
+  const pending = useLiveQuery(() => getCuaderno().changes.count(), [userId], 0)
 
   useEffect(() => {
     void getStorageStatus().then(setStorage)
@@ -50,6 +52,8 @@ export function DiagnosticoPage() {
         <Row label="Identificador del equipo" value={String(meta?.deviceId ?? '…')} mono />
         <Row label="Aperturas de la app en este equipo" value={String(meta?.appOpens ?? '…')} />
         <Row label="Última apertura" value={lastOpen} />
+        <Row label="Cuenta" value={user?.email ?? (userId === 'local' ? 'Modo solo local' : '—')} />
+        <Row label="Cuaderno abierto" value={userId ? `cuaderno-u-${userId}` : '—'} mono />
         <Row label="Cambios sin respaldar" value={String(pending)} />
         <Row
           label="Servidor (Supabase)"
@@ -74,12 +78,12 @@ export function DiagnosticoPage() {
       )}
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
-        <h2 className="font-medium text-slate-900">Cómo probar el hito H0</h2>
+        <h2 className="font-medium text-slate-900">Cómo probar sin conexión</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
-          <li>Abre la app con internet e instálala en la pantalla de inicio.</li>
+          <li>Ingresa con tu cuenta con internet e instala la app en la pantalla de inicio.</li>
           <li>Activa el modo avión y ciérrala por completo.</li>
-          <li>Ábrela de nuevo: debe cargar y el número de aperturas debe subir en uno.</li>
-          <li>El identificador del equipo no debe cambiar entre aperturas.</li>
+          <li>Ábrela de nuevo: debe entrar directo a tu cuaderno, sin pedir contraseña.</li>
+          <li>El identificador del equipo y el cuaderno abierto no deben cambiar.</li>
         </ol>
       </section>
     </div>
